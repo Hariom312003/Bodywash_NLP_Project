@@ -32,9 +32,12 @@ for l in labels:
 # =====================================
 # 4. GROQ API CONFIG
 # =====================================
-GROQ_API_KEY="YOUR_GROQ_API_KEY"
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+if not GROQ_API_KEY:
+    raise SystemExit("Set the GROQ_API_KEY environment variable first (see README).")
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-MODEL = "llama-3.1-8b-instant"
+# llama-3.1-8b-instant was retired by Groq on 16 Aug 2026
+MODEL = "openai/gpt-oss-20b"
 
 
 HEADERS = {
@@ -72,27 +75,44 @@ Output:
 # =====================================
 # 6. CALL LLM
 # =====================================
-def classify_item(item, retries=3):
+def clean_labels(text):
+    """Keep only allowed factors, without duplicates."""
+    allowed = {l.lower(): l for l in labels}
+    kept = []
+    for part in text.replace("\n", ",").split(","):
+        label = allowed.get(part.strip().strip(".\"'*").lower())
+        if label and label not in kept:
+            kept.append(label)
+    return ", ".join(kept)
+
+
+def classify_item(item, retries=6):
     payload = {
         "model": MODEL,
         "messages": [
             {"role": "user", "content": build_prompt(item)}
         ],
-        "temperature": 0
+        "temperature": 0,
+        "reasoning_effort": "low"
     }
 
     for attempt in range(retries):
-        response = requests.post(GROQ_URL, headers=HEADERS, json=payload)
+        response = requests.post(GROQ_URL, headers=HEADERS, json=payload, timeout=60)
 
         # If success
         if response.status_code == 200:
             result = response.json()
-            return result["choices"][0]["message"]["content"].strip()
+            return clean_labels(result["choices"][0]["message"]["content"])
 
         # If rate limit error
         elif response.status_code == 429:
-            print("⚠️ Rate limit hit. Waiting 5 seconds before retry...")
-            time.sleep(5)
+            wait = float(response.headers.get("retry-after", 5))
+            print(f"⚠️ Rate limit hit. Waiting {wait:.0f} seconds before retry...")
+            time.sleep(wait)
+
+        # A rejected key will not recover; stop before overwriting the output file
+        elif response.status_code in (401, 403):
+            raise SystemExit(f"Groq rejected the API key: {response.text}")
 
         # Any other error
         else:

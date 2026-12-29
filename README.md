@@ -1,10 +1,12 @@
-# Bodywash NLP Multi-Label Classification using LLaMA 3.1
+# Bodywash NLP Multi-Label Classification with an LLM
+
+> **Note:** Groq retired `llama-3.1-8b-instant` on 16 August 2026. The script now uses `openai/gpt-oss-20b`, Groq's recommended replacement. The predictions committed in `output/` come from the original LLaMA 3.1 run.
 
 ## 📌 Project Overview
 
 This project implements a **Large Language Model (LLM)-based multi-label Natural Language Processing (NLP) classification system** for mapping bodywash product descriptions and reviews to predefined **Level-1 factors**.
 
-The project uses the **`llama-3.1-8b-instant`** model via **Groq Cloud API** and applies **prompt engineering** to perform semantic multi-label classification without traditional model training.
+The project uses the **`openai/gpt-oss-20b`** model (originally `llama-3.1-8b-instant`) via **Groq Cloud API** and applies **prompt engineering** to perform semantic multi-label classification without traditional model training.
 
 The main goal is to automatically classify product-related textual data into relevant business factors such as:
 
@@ -124,7 +126,7 @@ The LLM is strictly restricted to predict only from these labels.
 
 # 🚀 Model Used
 
-## `llama-3.1-8b-instant`
+## `openai/gpt-oss-20b`
 
 Platform:
 - Groq Cloud API
@@ -162,7 +164,7 @@ Extract Level-1 Factors
         ↓
 Prompt Engineering
         ↓
-Groq API (LLaMA 3.1)
+Groq API (gpt-oss-20b)
         ↓
 Multi-Label Prediction
         ↓
@@ -229,7 +231,7 @@ A structured prompt is generated for each test item.
 
 Each item is sent to:
 - Groq Cloud API
-- Using `llama-3.1-8b-instant`
+- Using `openai/gpt-oss-20b`
 
 Predictions are returned in text format.
 
@@ -433,9 +435,9 @@ output/bodywash-test-predicted.xlsx
 Several Groq models became deprecated during development.
 
 ### Solution
-Migrated to:
+Migrated to `llama-3.1-8b-instant`, and after its retirement to:
 ```text
-llama-3.1-8b-instant
+openai/gpt-oss-20b
 ```
 
 ---
